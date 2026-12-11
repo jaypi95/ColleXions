@@ -1,8 +1,6 @@
 [![Build Status](https://scrutinizer-ci.com/g/jl94x4/ColleXions/badges/build.png?b=main)](https://scrutinizer-ci.com/g/jl94x4/ColleXions/build-status/main) [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/jl94x4/ColleXions/badges/quality-score.png?b=main)](https://scrutinizer-ci.com/g/jl94x4/ColleXions/?branch=main)
 
-# WEB UI VERSION NOW AVAILABLE
-
-https://github.com/jl94x4/ColleXions-WebUI
+I forked this because I wanted ColleXions to be able to sort the collections in Plex and to also add them to the Library Recommended tab. Otherwise I don't plan to support this but maybe I will. Or maybe not.
 
 # ColleXions
 ColleXions automates the process of pinning collections to your Plex home screen, making it easier to showcase your favorite content. With customizable features, it enhances your Plex experience by dynamically adjusting what is displayed either controlled or completely randomly - the choice is yours.
