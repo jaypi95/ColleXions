@@ -86,6 +86,26 @@ A file titled ``selected_collections.json`` is created on first run and updated 
   jl94x4/collexions:latest
 ```
 
+## Docker Compose (GitHub Container Registry)
+
+Every release publishes an image to `ghcr.io/jaypi95/collexions` (tags: the version and `latest`). To run it with the included `docker-compose.yml`:
+
+1. Put your `config.json` next to `docker-compose.yml`.
+2. Run `docker compose pull && docker compose up -d`.
+3. Follow the logs with `docker compose logs -f`. Pinning history and logs are kept in `./data`.
+
+To pin one version instead of `latest`, change the image tag in `docker-compose.yml`. A new package is private by default: make it public in the GitHub package settings, or run `docker login ghcr.io` with a token that has `read:packages`.
+
+## Releases
+
+A release is created automatically when a change is merged into `main` and the commit message or pull request title contains one of these keywords:
+
+- `[release]` creates a patch release (v1.2.3 → v1.2.4)
+- `[release:minor]` creates a minor release (v1.2.3 → v1.3.0)
+- `[release:major]` creates a major release (v1.2.3 → v2.0.0)
+
+Merges without a keyword do not create a release. Each release also builds and pushes the Docker image. The workflow is in `.github/workflows/release.yml`.
+
 ## Script Install
 Extract the files in the location you wish to run it from
 
