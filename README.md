@@ -68,6 +68,11 @@ The ColleXions tool organizes pinned collections based on a defined priority sys
 
 If no special collections or categories are defined, ColleXions will automatically fill all slots with random collections, ensuring your library's home screen remains populated with the amounts specified in your config.
 
+## Pin Order and Library Recommended
+
+- Pinned collections are shown on Library Recommended, Home and Friends' Home.
+- Order is Kometa, then ColleXions, then Plex's own rows. A pinned collection is placed directly below the promoted collections labelled `Kometa`, so the newest pin sits at the top of the ColleXions group. Plex's built-in rows (and anything else) fall below it.
+
 ## Selected Collections
 
 A file titled ``selected_collections.json`` is created on first run and updated each run afterwards and keeps track of what's been selected to ensure collections don't get picked repeatedly leaving other collections not being pinned as much. This can be configured in the config under ```"repeat_block_hours": 12,``` - this is the amount of time between the first pin, and the amount of hours until the pinned collection can be selected again. Setting this to a high value may mean that you run out of collections to pin.
