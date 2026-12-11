@@ -1,8 +1,6 @@
 [![Build Status](https://scrutinizer-ci.com/g/jl94x4/ColleXions/badges/build.png?b=main)](https://scrutinizer-ci.com/g/jl94x4/ColleXions/build-status/main) [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/jl94x4/ColleXions/badges/quality-score.png?b=main)](https://scrutinizer-ci.com/g/jl94x4/ColleXions/?branch=main)
 
-# WEB UI VERSION NOW AVAILABLE
-
-https://github.com/jl94x4/ColleXions-WebUI
+I forked this because I wanted ColleXions to be able to sort the collections in Plex and to also add them to the Library Recommended tab. Otherwise I don't plan to support this but maybe I will. Or maybe not.
 
 # ColleXions
 ColleXions automates the process of pinning collections to your Plex home screen, making it easier to showcase your favorite content. With customizable features, it enhances your Plex experience by dynamically adjusting what is displayed either controlled or completely randomly - the choice is yours.
@@ -68,6 +66,11 @@ The ColleXions tool organizes pinned collections based on a defined priority sys
 
 If no special collections or categories are defined, ColleXions will automatically fill all slots with random collections, ensuring your library's home screen remains populated with the amounts specified in your config.
 
+## Pin Order and Library Recommended
+
+- Pinned collections are shown on Library Recommended, Home and Friends' Home.
+- Order is Kometa, then ColleXions, then Plex's own rows. A pinned collection is placed directly below the promoted collections labelled `Kometa`, so the newest pin sits at the top of the ColleXions group. Plex's built-in rows (and anything else) fall below it.
+
 ## Selected Collections
 
 A file titled ``selected_collections.json`` is created on first run and updated each run afterwards and keeps track of what's been selected to ensure collections don't get picked repeatedly leaving other collections not being pinned as much. This can be configured in the config under ```"repeat_block_hours": 12,``` - this is the amount of time between the first pin, and the amount of hours until the pinned collection can be selected again. Setting this to a high value may mean that you run out of collections to pin.
@@ -82,6 +85,26 @@ A file titled ``selected_collections.json`` is created on first run and updated 
   -v /path/to/your/appdata/collexions:/app \
   jl94x4/collexions:latest
 ```
+
+## Docker Compose (GitHub Container Registry)
+
+Every release publishes an image to `ghcr.io/jaypi95/collexions` (tags: the version and `latest`). To run it with the included `docker-compose.yml`:
+
+1. Put your `config.json` next to `docker-compose.yml`.
+2. Run `docker compose pull && docker compose up -d`.
+3. Follow the logs with `docker compose logs -f`. Pinning history and logs are kept in `./data`.
+
+To pin one version instead of `latest`, change the image tag in `docker-compose.yml`. A new package is private by default: make it public in the GitHub package settings, or run `docker login ghcr.io` with a token that has `read:packages`.
+
+## Releases
+
+A release is created automatically when a change is merged into `main` and the commit message or pull request title contains one of these keywords:
+
+- `[release]` creates a patch release (v1.2.3 → v1.2.4)
+- `[release:minor]` creates a minor release (v1.2.3 → v1.3.0)
+- `[release:major]` creates a major release (v1.2.3 → v2.0.0)
+
+Merges without a keyword do not create a release. Each release also builds and pushes the Docker image. The workflow is in `.github/workflows/release.yml`.
 
 ## Script Install
 Extract the files in the location you wish to run it from

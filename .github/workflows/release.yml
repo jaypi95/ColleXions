@@ -1,0 +1,110 @@
+name: Release
+
+# Runs on every push to main, including merged pull requests.
+# A release is only created when a pushed commit message or PR title contains a keyword:
+#   [release]        -> patch bump  (v1.2.3 -> v1.2.4)
+#   [release:minor]  -> minor bump  (v1.2.3 -> v1.3.0)
+#   [release:major]  -> major bump  (v1.2.3 -> v2.0.0)
+on:
+  push:
+    branches: [main]
+
+# Stops two merges from racing for the same version number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub release
+    outputs:
+      created: ${{ steps.version.outputs.created }}
+      version: ${{ steps.version.outputs.version }}
+      image: ${{ steps.version.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history and tags, needed to find the last version
+
+      - name: Decide the next version and create the release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          # Check every commit in this push. A brand-new branch has an all-zero "before",
+          # so in that case only the head commit is checked.
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            messages=$(git log -1 --format=%B "$SHA")
+          else
+            messages=$(git log --format=%B "$BEFORE..$SHA")
+          fi
+
+          # If several keywords are present, the biggest bump wins.
+          if grep -qiE '\[release:major\]' <<< "$messages"; then
+            bump="major"
+          elif grep -qiE '\[release:minor\]' <<< "$messages"; then
+            bump="minor"
+          elif grep -qiE '\[release(:patch)?\]' <<< "$messages"; then
+            bump="patch"
+          else
+            echo "No [release] keyword in the pushed commits, so no release is created."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Latest vX.Y.Z tag (version-sorted), or v0.0.0 if the repository has no tags yet.
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          last=${last:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${last#v}"
+          case "$bump" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          version="v$major.$minor.$patch"
+
+          echo "Creating $version ($bump bump from $last)"
+          gh release create "$version" --target "$SHA" --title "$version" --generate-notes
+
+          # Image names on ghcr.io must be lowercase
+          {
+            echo "created=true"
+            echo "version=$version"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+          } >> "$GITHUB_OUTPUT"
+
+  docker:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image to GitHub Container Registry
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3 # emulation so the image also builds for arm64 (Raspberry Pi, ARM NAS)
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ needs.release.outputs.image }}:${{ needs.release.outputs.version }}
+            ${{ needs.release.outputs.image }}:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}

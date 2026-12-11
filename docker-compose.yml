@@ -1,0 +1,15 @@
+# Run the image that the release workflow publishes.
+#   docker compose pull && docker compose up -d
+# Keep your config.json next to this file. Pinning history and logs are written to ./data.
+services:
+  collexions:
+    image: ghcr.io/jaypi95/collexions:latest # or pin one release, e.g. ghcr.io/jaypi95/collexions:v1.0.0
+    container_name: collexions
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    # The script writes selected_collections.json and logs/ relative to its working directory.
+    working_dir: /app/data
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ./data:/app/data

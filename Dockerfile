@@ -18,11 +18,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Copy the script into the container at /app
-COPY collexions.py .
+COPY ColleXions.py .
 
 # Create the logs directory within the container (volume mount will overlay this)
 RUN mkdir logs
 
 # Define the command to run your script when the container starts
-# This assumes collexions.py is in the root of /app
-CMD ["python", "collexions.py"]
+# Absolute path, because docker-compose sets the working directory to /app/data
+CMD ["python", "/app/ColleXions.py"]

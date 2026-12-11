@@ -16,6 +16,7 @@ CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'config.json')
 LOG_DIR = 'logs'
 LOG_FILE = os.path.join(LOG_DIR, 'collexions.log')
 SELECTED_COLLECTIONS_FILE = 'selected_collections.json'
+KOMETA_LABEL = 'Kometa'
 
 # --- Setup Logging ---
 if not os.path.exists(LOG_DIR):
@@ -139,6 +140,15 @@ def get_collections_from_all_libraries(plex, library_names):
         except Exception as e: logging.error(f"Error fetching from '{library_name}': {e}")
     return all_collections
 
+def find_kometa_anchor(section, pin_identifier):
+    """Returns the last promoted Kometa-labelled managed hub in Plex's order, or None (new pins then go to the top)."""
+    kometa_ids = {f'custom.collection.{c.librarySectionID}.{c.ratingKey}' for c in section.collections(label=KOMETA_LABEL)}
+    anchor = None
+    for managed in section.managedHubs():
+        promoted = managed.promotedToOwnHome or managed.promotedToSharedHome or managed.promotedToRecommended
+        if promoted and managed.identifier in kometa_ids and managed.identifier != pin_identifier: anchor = managed
+    return anchor
+
 def pin_collections(collections, config):
     """Pins the provided list of collections, adds label, and sends individual Discord notifications."""
     if not collections:
@@ -159,7 +169,12 @@ def pin_collections(collections, config):
 
             logging.info(f"Attempting to pin: '{coll_title}'")
             hub = collection.visibility()
-            hub.promoteHome(); hub.promoteShared()
+            hub.promoteRecommended(); hub.promoteHome(); hub.promoteShared()
+
+            # --- Move below promoted Kometa collections (ColleXions pins sit above Plex's own rows) ---
+            try: hub.move(after=find_kometa_anchor(collection.section(), hub.identifier))
+            except Exception as e: logging.error(f"Failed to move '{coll_title}' below Kometa collections: {e}")
+            # --- End Move ---
 
             log_message = f"INFO - Collection '{coll_title} - {item_count} Items' pinned successfully."
             discord_message = f"INFO - Collection '**{coll_title} - {item_count} Items**' pinned successfully."
@@ -242,7 +257,7 @@ def unpin_collections(plex, library_names, exclusion_list, config):
 
                         # --- Demote Collection ---
                         try:
-                            hub.demoteHome(); hub.demoteShared()
+                            hub.demoteRecommended(); hub.demoteHome(); hub.demoteShared()
                             logging.info(f"Unpinned '{coll_title}' successfully.")
                             unpinned_count += 1
                         except Exception as demote_error:
